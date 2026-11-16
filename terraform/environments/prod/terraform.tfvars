@@ -1,5 +1,5 @@
 environment    = "prod"
-location       = "westeurope"
+location       = "germanywestcentral"
 aks_vm_size    = "Standard_B2ms"
 aks_node_count = 1
 

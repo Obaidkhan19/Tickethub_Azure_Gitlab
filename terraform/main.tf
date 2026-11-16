@@ -16,6 +16,10 @@ resource "random_password" "sql_admin" {
 }
 
 locals {
+  # Preserve the existing dev resource group in West Europe.
+  # New resources use var.location.
+  resource_group_location = var.environment == "dev" ? "westeurope" : var.location
+
   prefix = "${var.project}-${var.environment}"
   # Globally unique, letters and digits only (ACR, storage, Key Vault have strict naming rules).
   compact = "${var.project}${var.environment}${random_string.suffix.result}"
@@ -29,7 +33,7 @@ locals {
 
 resource "azurerm_resource_group" "main" {
   name     = "rg-${local.prefix}"
-  location = var.location
+  location = local.resource_group_location
   tags     = local.tags
 }
 
