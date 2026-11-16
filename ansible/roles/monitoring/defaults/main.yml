@@ -1,0 +1,3 @@
+---
+monitoring_namespace: monitoring
+prometheus_retention: 2d

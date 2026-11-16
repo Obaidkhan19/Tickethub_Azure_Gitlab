@@ -1,0 +1,30 @@
+---
+- name: Configure the TicketHub AKS cluster
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Namespaces
+      ansible.builtin.include_role:
+        name: namespaces
+      tags: [namespaces]
+
+    # Monitoring first: its CRDs (ServiceMonitor) are needed by the ingress controller chart.
+    - name: Prometheus and Grafana
+      ansible.builtin.include_role:
+        name: monitoring
+      tags: [monitoring]
+
+    - name: Loki and Alloy (logs)
+      ansible.builtin.include_role:
+        name: logging
+      tags: [logging]
+
+    - name: NGINX ingress controller and TLS secret
+      ansible.builtin.include_role:
+        name: ingress_nginx
+      tags: [ingress]
+
+    - name: Argo CD
+      ansible.builtin.include_role:
+        name: argocd
+      tags: [argocd]

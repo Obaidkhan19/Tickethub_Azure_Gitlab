@@ -1,0 +1,29 @@
+@page "{id:int}"
+@model TicketHub.Frontend.Pages.Events.DetailsModel
+@{ ViewData["Title"] = Model.Event?.Name ?? "Event"; }
+@if (Model.Event is null)
+{
+    <p class="alert">Event not found.</p>
+}
+else
+{
+    var e = Model.Event;
+    <article class="card wide">
+        @if (e.HasImage)
+        {
+            <img src="@Model.ImageUrl" alt="@e.Name" />
+        }
+        <h1>@e.Name</h1>
+        <p class="meta">@e.StartsAtUtc.ToString("dddd d MMMM yyyy HH:mm") UTC &middot; @e.Venue</p>
+        <p>@e.Description</p>
+        <p class="meta">@e.Price.ToString("0.00") EUR per ticket &middot; @e.AvailableSeats of @e.TotalSeats seats left</p>
+        @if (e.AvailableSeats > 0)
+        {
+            <a class="btn" href="/Bookings/Create/@e.Id">Book tickets</a>
+        }
+        else
+        {
+            <p class="alert">Sold out.</p>
+        }
+    </article>
+}

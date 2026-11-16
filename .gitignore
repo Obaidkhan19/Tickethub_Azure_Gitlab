@@ -1,0 +1,25 @@
+bin/
+obj/
+.nuget/
+test-results/
+publish/
+*.user
+.vs/
+.idea/
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+tfplan
+*.tfplan
+crash.log
+# Local settings
+local.settings.json
+.env
+# Ansible
+*.retry
+.ansible/
+# Never commit generated TLS material
+*.pem
+*.key
+tfo.env

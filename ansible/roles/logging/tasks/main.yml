@@ -1,0 +1,25 @@
+---
+- name: Add the Grafana Helm repository
+  kubernetes.core.helm_repository:
+    name: grafana
+    repo_url: https://grafana.github.io/helm-charts
+
+- name: Install Loki (single binary)
+  kubernetes.core.helm:
+    name: loki
+    chart_ref: grafana/loki
+    chart_version: "{{ loki_chart_version }}"
+    release_namespace: "{{ logging_namespace }}"
+    wait: true
+    timeout: 10m
+    values: "{{ lookup('ansible.builtin.template', 'loki-values.yml.j2') | from_yaml }}"
+
+- name: Install Alloy (log shipper)
+  kubernetes.core.helm:
+    name: alloy
+    chart_ref: grafana/alloy
+    chart_version: "{{ alloy_chart_version }}"
+    release_namespace: "{{ logging_namespace }}"
+    wait: true
+    timeout: 5m
+    values: "{{ lookup('ansible.builtin.template', 'alloy-values.yml.j2') | from_yaml }}"

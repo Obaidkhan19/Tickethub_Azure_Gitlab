@@ -1,0 +1,51 @@
+
+
+image:
+  registry: ""         
+  tag: latest            
+  pullPolicy: IfNotPresent
+
+api:
+  repository: tickethub-api
+  replicas: 1
+  port: 8080
+  metricsPort: 9090
+  migrateOnStartup: true
+  adminObjectIds: ""   
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 384Mi }
+  hpa:
+    enabled: true
+    minReplicas: 1
+    maxReplicas: 3
+    targetCPUUtilizationPercentage: 70
+
+frontend:
+  repository: tickethub-frontend
+  replicas: 1       
+  port: 8080
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 384Mi }
+
+ingress:
+  enabled: true
+  className: nginx
+  host: ""         
+  tlsSecretName: tickethub-tls
+
+azure:
+  tenantId: ""
+  keyVaultUri: ""
+  serviceBusNamespace: ""
+  blobEndpoint: ""
+  entraClientId: ""
+  entraApiScope: ""
+  workloadIdentityClientId: ""
+
+serviceMonitor:
+  enabled: true           
+
+networkPolicy:
+  enabled: false         

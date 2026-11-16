@@ -1,0 +1,29 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: tickethub-api
+  labels:
+    {{- include "tickethub.labels" . | nindent 4 }}
+data:
+  AzureAd__TenantId: {{ .Values.azure.tenantId | quote }}
+  AzureAd__ClientId: {{ .Values.azure.entraClientId | quote }}
+  KeyVault__Uri: {{ .Values.azure.keyVaultUri | quote }}
+  ServiceBus__Namespace: {{ .Values.azure.serviceBusNamespace | quote }}
+  ServiceBus__Queue: "bookings"
+  Storage__BlobEndpoint: {{ .Values.azure.blobEndpoint | quote }}
+  Database__MigrateOnStartup: {{ .Values.api.migrateOnStartup | quote }}
+  Auth__AdminObjectIds: {{ .Values.api.adminObjectIds | quote }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: tickethub-frontend
+  labels:
+    {{- include "tickethub.labels" . | nindent 4 }}
+data:
+  AzureAd__TenantId: {{ .Values.azure.tenantId | quote }}
+  AzureAd__ClientId: {{ .Values.azure.entraClientId | quote }}
+  KeyVault__Uri: {{ .Values.azure.keyVaultUri | quote }}
+  Api__BaseUrl: "http://tickethub-api:{{ .Values.api.port }}"
+  Api__Scope: {{ .Values.azure.entraApiScope | quote }}
+  Api__PublicPath: "/api"

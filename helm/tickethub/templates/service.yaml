@@ -1,0 +1,32 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: tickethub-api
+  labels:
+    app.kubernetes.io/name: tickethub-api
+    {{- include "tickethub.labels" . | nindent 4 }}
+spec:
+  selector:
+    app.kubernetes.io/name: tickethub-api
+  ports:
+    - name: http
+      port: {{ .Values.api.port }}
+      targetPort: http
+    - name: metrics
+      port: {{ .Values.api.metricsPort }}
+      targetPort: metrics
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: tickethub-frontend
+  labels:
+    app.kubernetes.io/name: tickethub-frontend
+    {{- include "tickethub.labels" . | nindent 4 }}
+spec:
+  selector:
+    app.kubernetes.io/name: tickethub-frontend
+  ports:
+    - name: http
+      port: {{ .Values.frontend.port }}
+      targetPort: http

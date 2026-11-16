@@ -1,0 +1,36 @@
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration Config
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@(ViewData["Title"] ?? "TicketHub")</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+<header>
+    <a class="brand" href="/">&#127903; TicketHub</a>
+    <nav>
+        <a href="/">Events</a>
+        <a href="/Bookings">My bookings</a>
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <span class="user">@(User.Identity.Name ?? User.FindFirst("preferred_username")?.Value)</span>
+            @if (Config.GetValue<bool>("Auth:DevBypass") == false)
+            {
+                <a href="/MicrosoftIdentity/Account/SignOut">Sign out</a>
+            }
+        }
+        else
+        {
+            <a href="/MicrosoftIdentity/Account/SignIn">Sign in</a>
+        }
+    </nav>
+</header>
+<main>
+    @RenderBody()
+</main>
+<footer>TicketHub demo &middot; .NET 8 on Azure Kubernetes Service</footer>
+</body>
+</html>

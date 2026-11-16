@@ -1,0 +1,30 @@
+@page
+@model TicketHub.Frontend.Pages.Bookings.IndexModel
+@{ ViewData["Title"] = "My bookings"; }
+<h1>My bookings</h1>
+@if (TempData["Message"] is string message)
+{
+    <p class="ok">@message</p>
+}
+@if (Model.Bookings.Count == 0)
+{
+    <p>No bookings yet.</p>
+}
+else
+{
+    <table>
+        <thead><tr><th>Event</th><th>Tickets</th><th>Total</th><th>Status</th><th>Booked at (UTC)</th></tr></thead>
+        <tbody>
+        @foreach (var b in Model.Bookings)
+        {
+            <tr>
+                <td>@b.EventName</td>
+                <td>@b.Quantity</td>
+                <td>@b.TotalPrice.ToString("0.00") EUR</td>
+                <td><span class="badge @b.Status.ToLower()">@b.Status</span></td>
+                <td>@b.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm")</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}

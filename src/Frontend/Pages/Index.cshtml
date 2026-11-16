@@ -1,0 +1,24 @@
+@page
+@model TicketHub.Frontend.Pages.IndexModel
+@{ ViewData["Title"] = "Events"; }
+<h1>Upcoming events</h1>
+@if (Model.Error is not null)
+{
+    <p class="alert">@Model.Error</p>
+}
+<div class="grid">
+@foreach (var e in Model.Events)
+{
+    <article class="card">
+        @if (e.HasImage)
+        {
+            <img src="@Model.ImageUrl(e.Id)" alt="@e.Name" />
+        }
+        <h2>@e.Name</h2>
+        <p class="meta">@e.StartsAtUtc.ToString("ddd d MMM yyyy HH:mm") UTC &middot; @e.Venue</p>
+        <p>@e.Description</p>
+        <p class="meta">@e.Price.ToString("0.00") EUR &middot; @e.AvailableSeats seats left</p>
+        <a class="btn" href="/Events/Details/@e.Id">Details</a>
+    </article>
+}
+</div>

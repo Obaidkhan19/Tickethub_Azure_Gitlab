@@ -1,0 +1,38 @@
+{{- if .Values.ingress.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: tickethub
+  labels:
+    {{- include "tickethub.labels" . | nindent 4 }}
+  annotations:
+    # F5 NGINX Ingress Controller: strip the /api prefix before the request reaches the API.
+    nginx.org/rewrites: "serviceName=tickethub-api rewrite=/"
+    # Entra sign-in cookies/headers are large.
+    nginx.org/proxy-buffer-size: "16k"
+    nginx.org/proxy-buffers: "4 16k"
+    nginx.org/client-max-body-size: "3m"
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  tls:
+    - hosts: [{{ .Values.ingress.host | quote }}]
+      secretName: {{ .Values.ingress.tlsSecretName }}
+  rules:
+    - host: {{ .Values.ingress.host | quote }}
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: tickethub-api
+                port:
+                  number: {{ .Values.api.port }}
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: tickethub-frontend
+                port:
+                  number: {{ .Values.frontend.port }}
+{{- end }}

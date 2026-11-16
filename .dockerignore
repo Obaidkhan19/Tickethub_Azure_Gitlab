@@ -1,0 +1,9 @@
+**/bin
+**/obj
+.git
+terraform
+ansible
+helm
+docs
+scripts
+*.md

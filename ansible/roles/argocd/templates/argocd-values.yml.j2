@@ -1,0 +1,41 @@
+# Minimal Argo CD for a single small node. UI is reached with kubectl port-forward (no public exposure).
+global:
+  domain: argocd.local
+configs:
+  params:
+    server.insecure: true
+dex:
+  enabled: false
+notifications:
+  enabled: false
+applicationSet:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 40Mi
+controller:
+  resources:
+    requests:
+      cpu: 100m
+      memory: 250Mi
+    limits:
+      memory: 500Mi
+repoServer:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 100Mi
+    limits:
+      memory: 300Mi
+server:
+  resources:
+    requests:
+      cpu: 30m
+      memory: 80Mi
+    limits:
+      memory: 200Mi
+redis:
+  resources:
+    requests:
+      cpu: 20m
+      memory: 30Mi

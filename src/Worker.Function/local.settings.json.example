@@ -1,0 +1,11 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "FUNCTIONS_WORKER_RUNTIME": "dotnet-isolated",
+    "ServiceBusConnection": "<service bus connection string for local tests>",
+    "SqlConnection": "Server=localhost,1433;Database=tickethub;User Id=sa;Password=Your_password123;TrustServerCertificate=True",
+    "AcsConnectionString": "",
+    "EmailSender": "DoNotReply@<your-azure-managed-domain>.azurecomm.net"
+  }
+}

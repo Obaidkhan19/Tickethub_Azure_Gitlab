@@ -1,0 +1,21 @@
+@page "{eventId:int}"
+@model TicketHub.Frontend.Pages.Bookings.CreateModel
+@{ ViewData["Title"] = "Book tickets"; }
+@if (Model.Event is null)
+{
+    <p class="alert">Event not found.</p>
+}
+else
+{
+    <h1>Book: @Model.Event.Name</h1>
+    <p class="meta">@Model.Event.Price.ToString("0.00") EUR per ticket &middot; @Model.Event.AvailableSeats seats left</p>
+    @if (Model.Error is not null)
+    {
+        <p class="alert">@Model.Error</p>
+    }
+    <form method="post">
+        <label for="Quantity">Tickets (1-10)</label>
+        <input id="Quantity" name="Quantity" type="number" min="1" max="10" value="@Model.Quantity" required />
+        <button class="btn" type="submit">Confirm booking</button>
+    </form>
+}

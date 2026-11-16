@@ -1,0 +1,21 @@
+# Checkov configuration. Skips are deliberate FREE-TIER trade-offs, documented in docs/decisions.md.
+framework:
+  - terraform
+quiet: true
+compact: true
+skip-check:
+  - CKV_AZURE_170   # AKS paid SKU/SLA: Free control plane on purpose
+  - CKV_AZURE_6     # API server authorized IP ranges: GitLab shared runners have no fixed IPs
+  - CKV_AZURE_115   # private AKS cluster: no private networking/runners in this project
+  - CKV_AZURE_141   # local admin account disabled: CI uses admin credentials (see decisions)
+  - CKV_AZURE_117   # disk encryption set (customer managed keys): not needed for a demo
+  - CKV_AZURE_226   # ephemeral OS disk: not supported on the smallest B-series sizes
+  - CKV_AZURE_227   # host encryption: not available on B-series
+  - CKV_AZURE_165   # ACR geo-replication (Premium only)
+  - CKV_AZURE_166   # ACR image quarantine (Premium only)
+  - CKV_AZURE_164   # ACR signed images (Premium only)
+  - CKV_AZURE_167   # ACR retention policy (Premium only)
+  - CKV_AZURE_233   # ACR zone redundancy (Premium only)
+  - CKV_AZURE_109   # Key Vault firewall: runners and Function App have no fixed IPs
+  - CKV_AZURE_189   # Key Vault public access disabled: no private endpoints (out of scope)
+  - CKV_AZURE_110   # Key Vault purge protection: off so destroy/apply works in a demo

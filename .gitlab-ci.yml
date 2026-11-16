@@ -1,0 +1,341 @@
+
+
+stages: [build, test, scan, infra, push, configure, deploy, destroy]
+
+include:
+  - template: Security/SAST.gitlab-ci.yml
+  - template: Security/Secret-Detection.gitlab-ci.yml
+  - template: Security/Dependency-Scanning.gitlab-ci.yml
+
+# Run branch pipelines and merge request pipelines, but not both for the same commit.
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUEST
+      when: never
+    - if: $CI_COMMIT_BRANCH
+
+variables:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+  NUGET_PACKAGES: "$CI_PROJECT_DIR/.nuget"
+  DOCKER_TLS_CERTDIR: "/certs"
+  API_IMAGE: "$CI_REGISTRY_IMAGE/api:$CI_COMMIT_SHORT_SHA"
+  FRONTEND_IMAGE: "$CI_REGISTRY_IMAGE/frontend:$CI_COMMIT_SHORT_SHA"
+  TERRAFORM_IMAGE: "hashicorp/terraform:1.9.8"
+  AZ_CLI_IMAGE: "mcr.microsoft.com/azure-cli:2.67.0"
+  SECRET_DETECTION_ENABLED: "true"
+
+# ---------------------------------------------------------------------------------------------------------------
+# Reusable pieces
+# ---------------------------------------------------------------------------------------------------------------
+.on-main:
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+.on-main-manual:
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
+      allow_failure: true
+
+.nuget-cache:
+  cache:
+    key:
+      files: [Directory.Build.props, src/Api/Api.csproj]
+      prefix: nuget
+    paths: [.nuget/]
+    policy: pull-push
+
+.azure-login:
+  image: $AZ_CLI_IMAGE
+  id_tokens:
+    AZURE_OIDC_TOKEN:
+      aud: api://AzureADTokenExchange
+  before_script:
+    - >
+      az login --service-principal -u "$AZURE_CLIENT_ID" -t "$AZURE_TENANT_ID"
+      --federated-token "$AZURE_OIDC_TOKEN" --output none
+    - az account set --subscription "$AZURE_SUBSCRIPTION_ID"
+
+.terraform:
+  image:
+    name: $TERRAFORM_IMAGE
+    entrypoint: [""]
+  id_tokens:
+    AZURE_OIDC_TOKEN:
+      aud: api://AzureADTokenExchange
+  variables:
+    TF_IN_AUTOMATION: "true"
+    TF_INPUT: "false"
+  before_script:
+    - export ARM_USE_OIDC=true ARM_OIDC_TOKEN="$AZURE_OIDC_TOKEN" ARM_CLIENT_ID="$AZURE_CLIENT_ID" ARM_TENANT_ID="$AZURE_TENANT_ID" ARM_SUBSCRIPTION_ID="$AZURE_SUBSCRIPTION_ID"
+    - cd terraform
+    - >
+      terraform init
+      -backend-config=environments/$TF_ENV/backend.hcl
+      -backend-config="resource_group_name=$TF_STATE_RG"
+      -backend-config="storage_account_name=$TF_STATE_SA"
+
+# ---------------------------------------------------------------------------------------------------------------
+# 1. build: .NET solution + Docker images
+# ---------------------------------------------------------------------------------------------------------------
+dotnet-build:
+  stage: build
+  image: mcr.microsoft.com/dotnet/sdk:8.0
+  extends: .nuget-cache
+  script:
+    - dotnet restore TicketHub.sln
+    - dotnet build TicketHub.sln -c Release --no-restore
+    # The Function App is deployed as a zip package (publish output is reused by the deploy stage).
+    - dotnet publish src/Worker.Function/Worker.Function.csproj -c Release -o publish/function --no-restore
+  artifacts:
+    paths: [publish/function]
+    expire_in: 1 day
+
+docker-build:
+  stage: build
+  image: docker:27
+  services: ["docker:27-dind"]
+  script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - docker build -f src/Api/Dockerfile -t "$API_IMAGE" .
+    - docker build -f src/Frontend/Dockerfile -t "$FRONTEND_IMAGE" .
+    - docker push "$API_IMAGE"
+    - docker push "$FRONTEND_IMAGE"
+
+# ---------------------------------------------------------------------------------------------------------------
+# 2. test: xUnit
+# ---------------------------------------------------------------------------------------------------------------
+dotnet-test:
+  stage: test
+  image: mcr.microsoft.com/dotnet/sdk:8.0
+  extends: .nuget-cache
+  script:
+    - dotnet test src/Tests/Tests.csproj -c Release --logger "junit;LogFilePath=$CI_PROJECT_DIR/test-results/junit.xml"
+  artifacts:
+    when: always
+    reports:
+      junit: test-results/junit.xml
+
+# ---------------------------------------------------------------------------------------------------------------
+# 3. scan: GitLab SAST, Secret Detection, Dependency Scanning, Trivy, plus IaC / Helm / Ansible checks
+#    (the GitLab templates define their jobs in stage "test"; they are moved to "scan" here)
+# ---------------------------------------------------------------------------------------------------------------
+semgrep-sast:
+  stage: scan
+secret_detection:
+  stage: scan
+gemnasium-dependency_scanning:
+  stage: scan
+
+trivy-image-scan:
+  stage: scan
+  needs: [docker-build]
+  image:
+    name: aquasec/trivy:0.58.0
+    entrypoint: [""]
+  variables:
+    TRIVY_USERNAME: $CI_REGISTRY_USER
+    TRIVY_PASSWORD: $CI_REGISTRY_PASSWORD
+    TRIVY_NO_PROGRESS: "true"
+  script:
+    - trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 0 "$API_IMAGE"
+    - trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 0 "$FRONTEND_IMAGE"
+    # Fail the pipeline on fixable CRITICAL vulnerabilities only.
+    - trivy image --severity CRITICAL --ignore-unfixed --exit-code 1 "$API_IMAGE"
+    - trivy image --severity CRITICAL --ignore-unfixed --exit-code 1 "$FRONTEND_IMAGE"
+
+terraform-fmt:
+  stage: scan
+  image:
+    name: $TERRAFORM_IMAGE
+    entrypoint: [""]
+  allow_failure: true # make strict once `terraform fmt -recursive` has been run once locally
+  script:
+    - terraform fmt -check -recursive -diff terraform
+
+terraform-validate:
+  stage: scan
+  image:
+    name: $TERRAFORM_IMAGE
+    entrypoint: [""]
+  script:
+    - cd terraform
+    - terraform init -backend=false -input=false
+    - terraform validate
+
+checkov:
+  stage: scan
+  allow_failure: true # report-only until the baseline is clean; deliberate skips are in .checkov.yaml
+  image:
+    name: bridgecrew/checkov:latest # pin a version once you have chosen one
+    entrypoint: [""]
+  script:
+    - checkov -d terraform --config-file .checkov.yaml --output cli --output junitxml --output-file-path console,checkov-results
+  artifacts:
+    when: always
+    paths: [checkov-results]
+    reports:
+      junit: checkov-results/results_junitxml.xml
+
+ansible-lint:
+  stage: scan
+  image: python:3.12-slim
+  script:
+    - pip install --quiet "ansible-core>=2.16,<2.19" ansible-lint
+    - cd ansible
+    - ansible-galaxy collection install -r requirements.yml
+    - ansible-lint
+
+# ---------------------------------------------------------------------------------------------------------------
+# 4. infra: Terraform plan (automatic) and apply (MANUAL)
+#    allow_failure: true means the pipeline continues without applying. The FIRST run needs a manual apply of
+#    plan:dev -> apply:dev, because push/deploy need the registry and the cluster.
+# ---------------------------------------------------------------------------------------------------------------
+plan:dev:
+  stage: infra
+  extends: [.terraform, .on-main]
+  variables: { TF_ENV: dev }
+  script:
+    - terraform plan -var-file=environments/dev/terraform.tfvars -out=tfplan
+    - terraform show -no-color tfplan > plan.txt
+  artifacts:
+    paths: [terraform/tfplan, terraform/plan.txt]
+    expire_in: 1 week
+
+apply:dev:
+  stage: infra
+  extends: [.terraform, .on-main-manual]
+  variables: { TF_ENV: dev }
+  needs: [plan:dev]
+  resource_group: terraform-dev
+  environment: { name: dev-infra }
+  script:
+    - terraform apply tfplan
+
+plan:prod:
+  stage: infra
+  extends: [.terraform, .on-main-manual]
+  variables: { TF_ENV: prod }
+  script:
+    - terraform plan -var-file=environments/prod/terraform.tfvars -out=tfplan
+    - terraform show -no-color tfplan > plan.txt
+  artifacts:
+    paths: [terraform/tfplan, terraform/plan.txt]
+    expire_in: 1 week
+
+apply:prod:
+  stage: infra
+  extends: [.terraform, .on-main-manual]
+  variables: { TF_ENV: prod }
+  needs: [plan:prod]
+  resource_group: terraform-prod
+  environment: { name: prod-infra }
+  script:
+    - terraform apply tfplan
+
+# ---------------------------------------------------------------------------------------------------------------
+# 5. push: copy the scanned images into Azure Container Registry, tagged with the commit SHA.
+#    `az acr import` runs inside Azure, so no Docker daemon or registry password is needed here.
+# ---------------------------------------------------------------------------------------------------------------
+push-acr:
+  stage: push
+  extends: [.azure-login, .on-main]
+  script:
+    - scripts/tf-outputs.sh dev > tfo.env && . ./tfo.env
+    - |
+      for svc in api frontend; do
+        az acr import --name "$TFO_ACR_NAME" --force \
+          --source "$CI_REGISTRY_IMAGE/$svc:$CI_COMMIT_SHORT_SHA" \
+          --image "tickethub-$svc:$CI_COMMIT_SHORT_SHA" \
+          --username "$CI_REGISTRY_USER" --password "$CI_REGISTRY_PASSWORD"
+      done
+
+# Function App package (Flex Consumption): zip deploy of the publish output.
+deploy-function:
+  stage: push
+  extends: [.azure-login, .on-main]
+  dependencies: [dotnet-build]
+  script:
+    - scripts/tf-outputs.sh dev > tfo.env && . ./tfo.env
+    - cd publish/function && python3 -m zipfile -c ../function.zip . && cd ../..
+    - az functionapp deployment source config-zip -g "$TFO_RESOURCE_GROUP_NAME" -n "$TFO_FUNCTION_APP_NAME" --src publish/function.zip
+
+# ---------------------------------------------------------------------------------------------------------------
+# 6. configure: Ansible (ingress, Prometheus, Grafana, Loki, Argo CD)
+#    Runs automatically when ansible/ changes, otherwise it is a manual job (needed once after the first apply).
+# ---------------------------------------------------------------------------------------------------------------
+ansible-configure:
+  stage: configure
+  extends: [.azure-login]
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes: [ansible/**/*]
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
+      allow_failure: true
+  script:
+    - export PATH="$HOME/bin:$PATH"
+    - scripts/ci-install-tools.sh helm
+    - scripts/tf-outputs.sh dev > tfo.env && . ./tfo.env
+    - az aks get-credentials -g "$TFO_RESOURCE_GROUP_NAME" -n "$TFO_AKS_NAME" --admin --overwrite-existing
+    - pip install --quiet -r ansible/requirements.txt
+    - cd ansible && ansible-galaxy collection install -r requirements.yml
+    - >
+      ansible-playbook playbooks/site.yml
+      -e ingress_host="$TFO_INGRESS_HOST" -e ingress_ip="$TFO_INGRESS_IP"
+      -e ingress_resource_group="$TFO_RESOURCE_GROUP_NAME"
+      -e grafana_admin_password="$GRAFANA_ADMIN_PASSWORD"
+      -e argocd_repo_url="$CI_PROJECT_URL.git" -e argocd_repo_username="${GITOPS_REPO_USERNAME:-}"
+      -e argocd_repo_token="${GITOPS_REPO_TOKEN:-}"
+
+# ---------------------------------------------------------------------------------------------------------------
+# 7. deploy: helm lint, hand the release to Argo CD (GitOps), wait until healthy, smoke test.
+#    dev deploys automatically from main; prod is a manual job.
+# ---------------------------------------------------------------------------------------------------------------
+.deploy:
+  stage: deploy
+  extends: [.azure-login]
+  script:
+    - export PATH="$HOME/bin:$PATH"
+    - scripts/ci-install-tools.sh helm
+    - helm lint helm/tickethub --strict -f helm/tickethub/values-$ENV_NAME.yaml
+    - scripts/tf-outputs.sh "$ENV_NAME" > tfo.env && . ./tfo.env
+    - az aks get-credentials -g "$TFO_RESOURCE_GROUP_NAME" -n "$TFO_AKS_NAME" --admin --overwrite-existing
+    - kubectl -n argocd get deployment argocd-server >/dev/null || { echo "Argo CD is missing - run the ansible-configure job first"; exit 1; }
+    - export ENV_NAME IMAGE_TAG="$CI_COMMIT_SHORT_SHA" REPO_URL="$CI_PROJECT_URL.git" REVISION="$CI_COMMIT_SHA"
+    - scripts/argocd-app.sh
+    - scripts/wait-for-argocd.sh "$ENV_NAME" 900
+    - scripts/smoke-test.sh "$TFO_INGRESS_HOST"
+
+deploy:dev:
+  extends: [.deploy, .on-main]
+  variables: { ENV_NAME: dev, TF_ENV: dev }
+  environment: { name: dev }
+
+deploy:prod:
+  extends: [.deploy, .on-main-manual]
+  needs: [deploy:dev]
+  variables: { ENV_NAME: prod, TF_ENV: prod }
+  environment: { name: prod }
+
+# ---------------------------------------------------------------------------------------------------------------
+# 8. destroy: MANUAL, removes the whole environment to protect the free credit.
+#    The Terraform state storage account created by bootstrap.sh is not touched.
+# ---------------------------------------------------------------------------------------------------------------
+destroy:dev:
+  stage: destroy
+  extends: [.terraform, .on-main-manual]
+  variables: { TF_ENV: dev }
+  resource_group: terraform-dev
+  script:
+    - terraform destroy -auto-approve -var-file=environments/dev/terraform.tfvars
+
+destroy:prod:
+  stage: destroy
+  extends: [.terraform, .on-main-manual]
+  variables: { TF_ENV: prod }
+  resource_group: terraform-prod
+  script:
+    - terraform destroy -auto-approve -var-file=environments/prod/terraform.tfvars

@@ -1,0 +1,6 @@
+api:
+  replicas: 1
+  hpa:
+    enabled: false
+frontend:
+  replicas: 1

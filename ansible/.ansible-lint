@@ -1,0 +1,7 @@
+---
+profile: production
+exclude_paths:
+  - .ansible/
+  - roles/monitoring/files/
+skip_list:
+  - yaml[line-length]
