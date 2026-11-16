@@ -1,6 +1,6 @@
 environment    = "prod"
 location       = "germanywestcentral"
-aks_vm_size = "Standard_D2s_v7"
+aks_vm_size    = "Standard_D2s_v7"
 aks_node_count = 1
 
 budget_amount                 = 20
