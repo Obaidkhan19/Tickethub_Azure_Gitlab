@@ -5,7 +5,7 @@ resource "azurerm_key_vault" "this" {
   tenant_id           = var.tenant_id
   sku_name            = "standard"
 
-  enable_rbac_authorization  = true # access via Azure RBAC roles, no access policies
+  rbac_authorization_enabled = true # access via Azure RBAC roles, no access policies
   soft_delete_retention_days = 7
   # COST/DEMO: purge protection off so "terraform destroy" followed by "apply" works. Turn on for real production.
   purge_protection_enabled = false

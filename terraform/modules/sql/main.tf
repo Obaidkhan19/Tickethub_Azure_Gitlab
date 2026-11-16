@@ -1,3 +1,4 @@
+
 resource "azurerm_mssql_server" "this" {
   name                         = var.server_name
   resource_group_name          = var.resource_group_name
@@ -9,32 +10,46 @@ resource "azurerm_mssql_server" "this" {
   tags                         = var.tags
 }
 
-# COST: serverless General Purpose, auto-pause after 15 minutes. With use_free_offer the database falls under the
-# free monthly allowance and pauses itself when the allowance is used up (no surprise charges).
-resource "azurerm_mssql_database" "this" {
-  name                        = var.database_name
-  server_id                   = azurerm_mssql_server.this.id
-  sku_name                    = var.sku_name
-  min_capacity                = 0.5
-  auto_pause_delay_in_minutes = 15
-  max_size_gb                 = 32
-  zone_redundant              = false
-  storage_account_type        = "Local"
-  tags                        = var.tags
+# Azure SQL Database using the Microsoft-documented AzAPI free-tier configuration.
+resource "azapi_resource" "this" {
+  type      = "Microsoft.Sql/servers/databases@2023-08-01"
+  name      = var.database_name
+  parent_id = azurerm_mssql_server.this.id
+  location  = var.location
+  tags      = var.tags
 
-  # Free offer arguments (azurerm >= 4.30). If your provider version rejects them, set use_free_offer = false.
-  use_free_limit                 = var.use_free_offer
-  free_limit_exhaustion_behavior = var.use_free_offer ? "AutoPause" : null
+  body = {
+    sku = {
+      name     = "GP_S_Gen5"
+      tier     = "GeneralPurpose"
+      family   = "Gen5"
+      capacity = 2
+    }
+
+    properties = merge(
+      {
+        createMode                       = "Default"
+        maxSizeBytes                     = 34359738368
+        requestedBackupStorageRedundancy = "Local"
+      },
+      var.use_free_offer ? {
+        useFreeLimit                = true
+        freeLimitExhaustionBehavior = "AutoPause"
+      } : {}
+    )
+  }
+
+  schema_validation_enabled = true
 }
 
-# Firewall rule for AKS: only traffic that comes from the AKS subnet (service endpoint Microsoft.Sql).
+# Firewall rule for AKS.
 resource "azurerm_mssql_virtual_network_rule" "aks" {
   name      = "allow-aks-subnet"
   server_id = azurerm_mssql_server.this.id
   subnet_id = var.aks_subnet_id
 }
 
-# Firewall rule for Azure services: the Function App (consumption/flex has no fixed IP) connects this way.
+# Allow Azure services to connect to the SQL server.
 resource "azurerm_mssql_firewall_rule" "azure_services" {
   name             = "AllowAzureServices"
   server_id        = azurerm_mssql_server.this.id

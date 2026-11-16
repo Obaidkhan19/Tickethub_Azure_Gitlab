@@ -12,7 +12,7 @@
     name: nginx-ingress
     chart_ref: oci://ghcr.io/nginx/charts/nginx-ingress
     chart_version: "{{ ingress_chart_version }}"
-    release_namespace: "{{ ingress_namespace }}"
+    release_namespace: "{{ ingress_nginx_namespace }}"
     wait: true
     timeout: 10m
     values:
@@ -43,7 +43,7 @@
 
 - name: Create the working directory for the self-signed certificate
   ansible.builtin.file:
-    path: "{{ tls_work_dir }}"
+    path: "{{ ingress_nginx_tls_work_dir }}"
     state: directory
     mode: "0700"
 
@@ -51,9 +51,9 @@
   ansible.builtin.command:
     cmd: >-
       openssl req -x509 -nodes -newkey rsa:2048 -days 365
-      -keyout {{ tls_work_dir }}/tls.key -out {{ tls_work_dir }}/tls.crt
+      -keyout {{ ingress_nginx_tls_work_dir }}/tls.key -out {{ ingress_nginx_tls_work_dir }}/tls.crt
       -subj "/CN={{ ingress_host }}" -addext "subjectAltName=DNS:{{ ingress_host }}"
-    creates: "{{ tls_work_dir }}/tls.crt"
+    creates: "{{ ingress_nginx_tls_work_dir }}/tls.crt"
 
 - name: Create the TLS secret in the application namespace
   kubernetes.core.k8s:
@@ -63,9 +63,9 @@
       kind: Secret
       type: kubernetes.io/tls
       metadata:
-        name: "{{ tls_secret_name }}"
-        namespace: "{{ app_namespace }}"
+        name: "{{ ingress_nginx_tls_secret_name }}"
+        namespace: "{{ ingress_nginx_app_namespace }}"
       data:
-        tls.crt: "{{ lookup('ansible.builtin.file', tls_work_dir + '/tls.crt') | b64encode }}"
-        tls.key: "{{ lookup('ansible.builtin.file', tls_work_dir + '/tls.key') | b64encode }}"
+        tls.crt: "{{ lookup('ansible.builtin.file', ingress_nginx_tls_work_dir + '/tls.crt') | b64encode }}"
+        tls.key: "{{ lookup('ansible.builtin.file', ingress_nginx_tls_work_dir + '/tls.key') | b64encode }}"
   no_log: true

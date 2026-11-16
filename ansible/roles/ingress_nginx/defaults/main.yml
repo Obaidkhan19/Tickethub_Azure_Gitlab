@@ -1,5 +1,5 @@
 ---
-ingress_namespace: ingress-nginx
-app_namespace: tickethub
-tls_secret_name: tickethub-tls
-tls_work_dir: /tmp/tickethub-tls
+ingress_nginx_namespace: ingress-nginx
+ingress_nginx_app_namespace: tickethub
+ingress_nginx_tls_secret_name: tickethub-tls
+ingress_nginx_tls_work_dir: /tmp/tickethub-tls

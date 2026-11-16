@@ -4,7 +4,7 @@ resource "azurerm_servicebus_namespace" "this" {
   location            = var.location
   sku                 = "Basic" # COST: cheapest tier, queues are enough (no topics needed)
   # Passwordless only: callers use managed identities with Data Sender / Data Receiver roles.
-  local_auth_enabled = false
+  local_auth_enabled  = false
   minimum_tls_version = "1.2"
   tags                = var.tags
 }

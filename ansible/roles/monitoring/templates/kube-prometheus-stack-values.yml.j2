@@ -21,7 +21,7 @@ kubeProxy:
 
 prometheus:
   prometheusSpec:
-    retention: {{ prometheus_retention }}
+    retention: {{ monitoring_prometheus_retention }}
     retentionSize: 2GB
     serviceMonitorSelectorNilUsesHelmValues: false
     podMonitorSelectorNilUsesHelmValues: false

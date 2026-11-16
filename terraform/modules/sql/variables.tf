@@ -1,3 +1,4 @@
+
 variable "server_name" {
   description = "SQL logical server name (globally unique)."
   type        = string
@@ -36,14 +37,8 @@ variable "admin_password" {
   sensitive   = true
 }
 
-variable "sku_name" {
-  description = "Serverless General Purpose SKU used by the free offer."
-  type        = string
-  default     = "GP_S_Gen5_2"
-}
-
 variable "use_free_offer" {
-  description = "Use the Azure SQL Database free offer (100,000 vCore seconds + 32 GB per month, one per subscription is typical)."
+  description = "Use the Azure SQL Database free offer with AutoPause when its monthly allowance is exhausted."
   type        = bool
   default     = true
 }
