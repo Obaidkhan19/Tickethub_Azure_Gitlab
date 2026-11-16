@@ -1,5 +1,4 @@
 
-
 stages: [build, test, scan, infra, push, configure, deploy, destroy]
 
 include:
@@ -7,7 +6,6 @@ include:
   - template: Security/Secret-Detection.gitlab-ci.yml
   - template: Security/Dependency-Scanning.gitlab-ci.yml
 
-# Run branch pipelines and merge request pipelines, but not both for the same commit.
 workflow:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
@@ -26,9 +24,7 @@ variables:
   AZ_CLI_IMAGE: "mcr.microsoft.com/azure-cli:2.67.0"
   SECRET_DETECTION_ENABLED: "true"
 
-# ---------------------------------------------------------------------------------------------------------------
 # Reusable pieces
-# ---------------------------------------------------------------------------------------------------------------
 .on-main:
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
@@ -47,17 +43,28 @@ variables:
     paths: [.nuget/]
     policy: pull-push
 
+# Azure CLI login using GitLab OIDC
 .azure-login:
   image: $AZ_CLI_IMAGE
   id_tokens:
     AZURE_OIDC_TOKEN:
       aud: api://AzureADTokenExchange
   before_script:
-    - >
-      az login --service-principal -u "$AZURE_CLIENT_ID" -t "$AZURE_TENANT_ID"
-      --federated-token "$AZURE_OIDC_TOKEN" --output none
-    - az account set --subscription "$AZURE_SUBSCRIPTION_ID"
+    - |
+      set -eu
+      : "${AZURE_CLIENT_ID:?Missing AZURE_CLIENT_ID}"
+      : "${AZURE_TENANT_ID:?Missing AZURE_TENANT_ID}"
+      : "${AZURE_SUBSCRIPTION_ID:?Missing AZURE_SUBSCRIPTION_ID}"
 
+      az login --service-principal \
+        --username "$AZURE_CLIENT_ID" \
+        --tenant "$AZURE_TENANT_ID" \
+        --federated-token "$AZURE_OIDC_TOKEN" \
+        --output none
+
+      az account set --subscription "$AZURE_SUBSCRIPTION_ID"
+
+# Terraform login using GitLab OIDC
 .terraform:
   image:
     name: $TERRAFORM_IMAGE
@@ -69,17 +76,28 @@ variables:
     TF_IN_AUTOMATION: "true"
     TF_INPUT: "false"
   before_script:
-    - export ARM_USE_OIDC=true ARM_OIDC_TOKEN="$AZURE_OIDC_TOKEN" ARM_CLIENT_ID="$AZURE_CLIENT_ID" ARM_TENANT_ID="$AZURE_TENANT_ID" ARM_SUBSCRIPTION_ID="$AZURE_SUBSCRIPTION_ID"
-    - cd terraform
-    - >
-      terraform init
-      -backend-config=environments/$TF_ENV/backend.hcl
-      -backend-config="resource_group_name=$TF_STATE_RG"
-      -backend-config="storage_account_name=$TF_STATE_SA"
+    - |
+      set -eu
+      : "${AZURE_CLIENT_ID:?Missing AZURE_CLIENT_ID}"
+      : "${AZURE_TENANT_ID:?Missing AZURE_TENANT_ID}"
+      : "${AZURE_SUBSCRIPTION_ID:?Missing AZURE_SUBSCRIPTION_ID}"
+      : "${TF_STATE_RG:?Missing TF_STATE_RG}"
+      : "${TF_STATE_SA:?Missing TF_STATE_SA}"
 
-# ---------------------------------------------------------------------------------------------------------------
-# 1. build: .NET solution + Docker images
-# ---------------------------------------------------------------------------------------------------------------
+      export ARM_USE_OIDC=true
+      export ARM_OIDC_TOKEN="$AZURE_OIDC_TOKEN"
+      export ARM_CLIENT_ID="$AZURE_CLIENT_ID"
+      export ARM_TENANT_ID="$AZURE_TENANT_ID"
+      export ARM_SUBSCRIPTION_ID="$AZURE_SUBSCRIPTION_ID"
+
+      cd terraform
+
+      terraform init \
+        -backend-config="environments/$TF_ENV/backend.hcl" \
+        -backend-config="resource_group_name=$TF_STATE_RG" \
+        -backend-config="storage_account_name=$TF_STATE_SA"
+
+# 1. Build
 dotnet-build:
   stage: build
   image: mcr.microsoft.com/dotnet/sdk:8.0
@@ -87,7 +105,6 @@ dotnet-build:
   script:
     - dotnet restore TicketHub.sln
     - dotnet build TicketHub.sln -c Release --no-restore
-    # The Function App is deployed as a zip package (publish output is reused by the deploy stage).
     - dotnet publish src/Worker.Function/Worker.Function.csproj -c Release -o publish/function --no-restore
   artifacts:
     paths: [publish/function]
@@ -104,9 +121,7 @@ docker-build:
     - docker push "$API_IMAGE"
     - docker push "$FRONTEND_IMAGE"
 
-# ---------------------------------------------------------------------------------------------------------------
-# 2. test: xUnit
-# ---------------------------------------------------------------------------------------------------------------
+# 2. Test
 dotnet-test:
   stage: test
   image: mcr.microsoft.com/dotnet/sdk:8.0
@@ -118,14 +133,13 @@ dotnet-test:
     reports:
       junit: test-results/junit.xml
 
-# ---------------------------------------------------------------------------------------------------------------
-# 3. scan: GitLab SAST, Secret Detection, Dependency Scanning, Trivy, plus IaC / Helm / Ansible checks
-#    (the GitLab templates define their jobs in stage "test"; they are moved to "scan" here)
-# ---------------------------------------------------------------------------------------------------------------
+# 3. Security scans
 semgrep-sast:
   stage: scan
+
 secret_detection:
   stage: scan
+
 gemnasium-dependency_scanning:
   stage: scan
 
@@ -142,7 +156,6 @@ trivy-image-scan:
   script:
     - trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 0 "$API_IMAGE"
     - trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 0 "$FRONTEND_IMAGE"
-    # Fail the pipeline on fixable CRITICAL vulnerabilities only.
     - trivy image --severity CRITICAL --ignore-unfixed --exit-code 1 "$API_IMAGE"
     - trivy image --severity CRITICAL --ignore-unfixed --exit-code 1 "$FRONTEND_IMAGE"
 
@@ -151,7 +164,7 @@ terraform-fmt:
   image:
     name: $TERRAFORM_IMAGE
     entrypoint: [""]
-  allow_failure: true # make strict once `terraform fmt -recursive` has been run once locally
+  allow_failure: true
   script:
     - terraform fmt -check -recursive -diff terraform
 
@@ -167,9 +180,9 @@ terraform-validate:
 
 checkov:
   stage: scan
-  allow_failure: true # report-only until the baseline is clean; deliberate skips are in .checkov.yaml
+  allow_failure: true
   image:
-    name: bridgecrew/checkov:latest # pin a version once you have chosen one
+    name: bridgecrew/checkov:latest
     entrypoint: [""]
   script:
     - checkov -d terraform --config-file .checkov.yaml --output cli --output junitxml --output-file-path console,checkov-results
@@ -188,11 +201,7 @@ ansible-lint:
     - ansible-galaxy collection install -r requirements.yml
     - ansible-lint
 
-# ---------------------------------------------------------------------------------------------------------------
-# 4. infra: Terraform plan (automatic) and apply (MANUAL)
-#    allow_failure: true means the pipeline continues without applying. The FIRST run needs a manual apply of
-#    plan:dev -> apply:dev, because push/deploy need the registry and the cluster.
-# ---------------------------------------------------------------------------------------------------------------
+# 4. Infrastructure
 plan:dev:
   stage: infra
   extends: [.terraform, .on-main]
@@ -235,13 +244,10 @@ apply:prod:
   script:
     - terraform apply tfplan
 
-# ---------------------------------------------------------------------------------------------------------------
-# 5. push: copy the scanned images into Azure Container Registry, tagged with the commit SHA.
-#    `az acr import` runs inside Azure, so no Docker daemon or registry password is needed here.
-# ---------------------------------------------------------------------------------------------------------------
+# 5. Push images to ACR
 push-acr:
   stage: push
-  extends: [.azure-login, .on-main]
+  extends: [.azure-login, .on-main-manual]
   script:
     - scripts/tf-outputs.sh dev > tfo.env && . ./tfo.env
     - |
@@ -252,26 +258,20 @@ push-acr:
           --username "$CI_REGISTRY_USER" --password "$CI_REGISTRY_PASSWORD"
       done
 
-# Function App package (Flex Consumption): zip deploy of the publish output.
 deploy-function:
   stage: push
-  extends: [.azure-login, .on-main]
+  extends: [.azure-login, .on-main-manual]
   dependencies: [dotnet-build]
   script:
     - scripts/tf-outputs.sh dev > tfo.env && . ./tfo.env
     - cd publish/function && python3 -m zipfile -c ../function.zip . && cd ../..
     - az functionapp deployment source config-zip -g "$TFO_RESOURCE_GROUP_NAME" -n "$TFO_FUNCTION_APP_NAME" --src publish/function.zip
 
-# ---------------------------------------------------------------------------------------------------------------
-# 6. configure: Ansible (ingress, Prometheus, Grafana, Loki, Argo CD)
-#    Runs automatically when ansible/ changes, otherwise it is a manual job (needed once after the first apply).
-# ---------------------------------------------------------------------------------------------------------------
+# 6. Configure
 ansible-configure:
   stage: configure
   extends: [.azure-login]
   rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-      changes: [ansible/**/*]
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       when: manual
       allow_failure: true
@@ -290,10 +290,7 @@ ansible-configure:
       -e argocd_repo_url="$CI_PROJECT_URL.git" -e argocd_repo_username="${GITOPS_REPO_USERNAME:-}"
       -e argocd_repo_token="${GITOPS_REPO_TOKEN:-}"
 
-# ---------------------------------------------------------------------------------------------------------------
-# 7. deploy: helm lint, hand the release to Argo CD (GitOps), wait until healthy, smoke test.
-#    dev deploys automatically from main; prod is a manual job.
-# ---------------------------------------------------------------------------------------------------------------
+# 7. Deploy
 .deploy:
   stage: deploy
   extends: [.azure-login]
@@ -310,7 +307,7 @@ ansible-configure:
     - scripts/smoke-test.sh "$TFO_INGRESS_HOST"
 
 deploy:dev:
-  extends: [.deploy, .on-main]
+  extends: [.deploy, .on-main-manual]
   variables: { ENV_NAME: dev, TF_ENV: dev }
   environment: { name: dev }
 
@@ -320,10 +317,7 @@ deploy:prod:
   variables: { ENV_NAME: prod, TF_ENV: prod }
   environment: { name: prod }
 
-# ---------------------------------------------------------------------------------------------------------------
-# 8. destroy: MANUAL, removes the whole environment to protect the free credit.
-#    The Terraform state storage account created by bootstrap.sh is not touched.
-# ---------------------------------------------------------------------------------------------------------------
+# 8. Destroy
 destroy:dev:
   stage: destroy
   extends: [.terraform, .on-main-manual]
