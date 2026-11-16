@@ -1,3 +1,4 @@
+using Xunit;
 using TicketHub.Api.Services;
 
 namespace TicketHub.Tests;
