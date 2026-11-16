@@ -31,9 +31,9 @@
           loadBalancerIP: "{{ ingress_ip }}"
           externalTrafficPolicy: Cluster
           annotations:
-           
+
             service.beta.kubernetes.io/azure-load-balancer-resource-group: "{{ ingress_resource_group }}"
-    
+
             service.beta.kubernetes.io/port_80_health-probe_protocol: tcp
             service.beta.kubernetes.io/port_443_health-probe_protocol: tcp
       prometheus:

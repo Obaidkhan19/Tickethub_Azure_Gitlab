@@ -1,4 +1,5 @@
-# User-assigned identity for the control plane: created first so roles exist before the cluster needs them.
+
+# User-assigned identity for the control plane.
 resource "azurerm_user_assigned_identity" "cluster" {
   name                = "id-aks-${var.name}"
   resource_group_name = var.resource_group_name
@@ -24,20 +25,35 @@ resource "azurerm_kubernetes_cluster" "this" {
   location            = var.location
   dns_prefix          = var.dns_prefix
   kubernetes_version  = var.kubernetes_version
-  sku_tier            = "Free" # COST: free control plane (no uptime SLA)
+
+  sku_tier            = "Free"
   node_resource_group = "rg-${var.name}-nodes"
 
-  # Needed for workload identity (pods get Entra tokens without secrets).
+  # Workload identity: pods can obtain Entra tokens without stored secrets.
   oidc_issuer_enabled       = true
   workload_identity_enabled = true
 
-  # Kept enabled so the CI service principal can fetch admin credentials. See docs/decisions.md.
+  # Required by the current CI approach to retrieve admin credentials.
   local_account_disabled = false
+
+  # Automatically install Kubernetes secrets-store CSI driver
+  # and enable secret rotation from Azure Key Vault.
+  key_vault_secrets_provider {
+    secret_rotation_enabled  = true
+    secret_rotation_interval = "2m"
+  }
+
+  # Enable Azure Policy for Kubernetes.
+  azure_policy_enabled = true
+
+  # Automatically install Kubernetes patch updates.
+  automatic_upgrade_channel = "patch"
 
   default_node_pool {
     name                        = "system"
-    vm_size                     = var.vm_size # COST: one small burstable B-series node
+    vm_size                     = var.vm_size
     node_count                  = var.node_count
+    max_pods                    = 50
     os_disk_size_gb             = 64
     vnet_subnet_id              = var.vnet_subnet_id
     temporary_name_for_rotation = "tmpsystem"
@@ -58,7 +74,7 @@ resource "azurerm_kubernetes_cluster" "this" {
     load_balancer_sku   = "standard"
   }
 
-  # No oms_agent block on purpose: Container Insights is not used, monitoring is Prometheus + Grafana + Loki.
+  # Monitoring uses Prometheus, Grafana and Loki instead of Container Insights.
 
   tags = var.tags
 
@@ -68,7 +84,7 @@ resource "azurerm_kubernetes_cluster" "this" {
   ]
 }
 
-# Nodes pull images from ACR with the kubelet managed identity (no image pull secrets).
+# AKS nodes pull images from ACR using their kubelet managed identity.
 resource "azurerm_role_assignment" "kubelet_acr_pull" {
   scope                = var.acr_id
   role_definition_name = "AcrPull"

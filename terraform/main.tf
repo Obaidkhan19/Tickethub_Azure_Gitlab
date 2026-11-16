@@ -144,33 +144,41 @@ module "entra" {
 # ---- Secrets (the only ones in the project) -------------------------------------------------------------------
 # Names use "--" so ASP.NET Core maps them to "ConnectionStrings:Default" and "AzureAd:ClientSecret".
 resource "azurerm_key_vault_secret" "sql_connection" {
-  name         = "ConnectionStrings--Default"
-  value        = module.sql.connection_string
-  key_vault_id = module.keyvault.id
-  depends_on   = [module.keyvault]
+  name            = "ConnectionStrings--Default"
+  value           = module.sql.connection_string
+  key_vault_id    = module.keyvault.id
+  content_type    = "ADO.NET SQL connection string"
+  expiration_date = "2027-11-16T00:00:00Z"
+  depends_on      = [module.keyvault]
 }
 
 resource "azurerm_key_vault_secret" "acs_connection" {
-  name         = "acs-connection-string"
-  value        = module.communication.connection_string
-  key_vault_id = module.keyvault.id
-  depends_on   = [module.keyvault]
+  name            = "acs-connection-string"
+  value           = module.communication.connection_string
+  key_vault_id    = module.keyvault.id
+  content_type    = "Azure Communication Services connection string"
+  expiration_date = "2027-11-16T00:00:00Z"
+  depends_on      = [module.keyvault]
 }
 
 resource "azurerm_key_vault_secret" "app_insights" {
-  name         = "ApplicationInsights--ConnectionString"
-  value        = module.monitoring.app_insights_connection_string
-  key_vault_id = module.keyvault.id
-  depends_on   = [module.keyvault]
+  name            = "ApplicationInsights--ConnectionString"
+  value           = module.monitoring.app_insights_connection_string
+  key_vault_id    = module.keyvault.id
+  content_type    = "Application Insights connection string"
+  expiration_date = "2027-11-16T00:00:00Z"
+  depends_on      = [module.keyvault]
 }
 
 resource "azurerm_key_vault_secret" "web_client_secret" {
   count = var.create_entra_app ? 1 : 0
 
-  name         = "AzureAd--ClientSecret"
-  value        = module.entra[0].client_secret
-  key_vault_id = module.keyvault.id
-  depends_on   = [module.keyvault]
+  name            = "AzureAd--ClientSecret"
+  value           = module.entra[0].client_secret
+  key_vault_id    = module.keyvault.id
+  content_type    = "Entra ID application client secret"
+  expiration_date = "2027-11-16T00:00:00Z"
+  depends_on      = [module.keyvault]
 }
 
 module "workload_identity" {

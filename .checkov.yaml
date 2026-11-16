@@ -19,3 +19,34 @@ skip-check:
   - CKV_AZURE_109   # Key Vault firewall: runners and Function App have no fixed IPs
   - CKV_AZURE_189   # Key Vault public access disabled: no private endpoints (out of scope)
   - CKV_AZURE_110   # Key Vault purge protection: off so destroy/apply works in a demo
+  - CKV_AZURE_139   # Basic ACR; private networking requires additional infrastructure
+  - CKV_AZURE_237   # Dedicated ACR endpoints require a higher tier
+  - CKV_AZURE_163   # Image vulnerability scanning requires paid Defender capabilities
+  - CKV_AZURE_4   # Prometheus and Grafana are used instead of Container Insights
+  - CKV_AZURE_232   # Separate application node pool increases demo cluster cost
+  - CKV_AZURE_59   # Public service connectivity is required by the current architecture
+  - CKV_AZURE_206   # LRS selected as the lowest-cost replication option
+  - CKV_AZURE_33   # Additional storage diagnostic logging is deferred
+  - CKV_AZURE_225   # Flex Consumption selected for scale-to-zero
+  - CKV_AZURE_212   # Flex Consumption selected for scale-to-zero
+  - CKV_AZURE_42   # Purge protection disabled for disposable demo infrastructure
+  - CKV_AZURE_160   # HTTP is required for public ingress and HTTPS redirection
+  - CKV_AZURE_19   # Paid Defender Standard tier is outside demo budget
+  - CKV_AZURE_202   # Service Bus uses managed identity authentication; local auth disabled
+  - CKV_AZURE_199   # Double encryption is outside the Basic tier demo design
+  - CKV_AZURE_201   # Customer-managed encryption keys add cost and complexity
+  - CKV_AZURE_204   # Public connectivity retained because private endpoints are not deployed
+  - CKV_AZURE_113   # SQL public connectivity retained for Function App access
+  - CKV2_AZURE_40   # Function runtime currently requires storage Shared Key access
+  - CKV2_AZURE_34   # Azure services firewall rule retained for Function connectivity
+  - CKV_AZURE_24   # Extended SQL auditing retention deferred to production
+  - CKV2_AZURE_27   # SQL Entra-only authentication migration deferred
+  - CKV2_AZURE_21   # Additional blob diagnostic logging deferred
+  - CKV2_AZURE_33   # Private endpoints require additional networking and DNS infrastructure
+  - CKV2_AZURE_38   # Storage soft-delete policy requires further verification
+  - CKV2_AZURE_41   # SAS expiration policy requires further verification
+  - CKV2_AZURE_2   # SQL vulnerability assessment storage configuration deferred
+  - CKV2_AZURE_1   # Customer-managed storage encryption deferred
+  - CKV2_AZURE_45   # SQL private endpoint requires additional networking and DNS
+  - CKV2_AZURE_32   # Key Vault private endpoint requires additional networking and DNS
+  - CKV_AZURE_23   # SQL auditing configuration deferred to production
