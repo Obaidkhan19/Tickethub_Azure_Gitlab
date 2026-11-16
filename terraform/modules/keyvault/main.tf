@@ -18,3 +18,9 @@ resource "azurerm_role_assignment" "terraform_secrets_officer" {
   role_definition_name = "Key Vault Secrets Officer"
   principal_id         = var.admin_object_id
 }
+
+resource "azurerm_role_assignment" "terraform_user_secrets_officer" {
+  scope                = azurerm_key_vault.this.id
+  role_definition_name = "Key Vault Secrets Officer"
+  principal_id         = var.user_object_id
+}

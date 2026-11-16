@@ -19,3 +19,9 @@ variable "enable_defender_free" {
   type        = bool
   default     = true
 }
+
+variable "excluded_resource_ids" {
+  description = "Resource IDs excluded from required-tag policies."
+  type        = list(string)
+  default     = []
+}

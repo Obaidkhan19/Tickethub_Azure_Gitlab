@@ -61,3 +61,14 @@ variable "enable_network_policy" {
   type        = bool
   default     = false
 }
+
+
+variable "tenant_id" {
+  description = "Microsoft Entra tenant ID."
+  type        = string
+}
+
+variable "admin_object_ids" {
+  description = "Microsoft Entra object IDs with AKS cluster administrator access."
+  type        = set(string)
+}

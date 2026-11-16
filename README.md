@@ -13,7 +13,6 @@ identity, and Prometheus/Grafana/Loki. Everything is created by the pipeline; th
 
 glpat-y9mA1WL_o0b4dUeZ82mv9mM6MQpvOjEKdTpxZzZueA8.01.170bw64xx
 
-
 ```mermaid
 flowchart LR
   U([User]) --> I[NGINX Ingress] --> F[Frontend] --> A[API]

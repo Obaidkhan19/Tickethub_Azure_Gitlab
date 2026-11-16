@@ -70,6 +70,8 @@ module "aks" {
   vm_size              = var.aks_vm_size
   node_count           = var.aks_node_count
   kubernetes_version   = var.kubernetes_version
+  tenant_id            = data.azurerm_client_config.current.tenant_id
+  admin_object_ids     = var.aks_admin_object_ids
 }
 
 module "sql" {
@@ -134,7 +136,8 @@ module "keyvault" {
   location            = var.location
   tags                = local.tags
   tenant_id           = data.azurerm_client_config.current.tenant_id
-  admin_object_id     = data.azurerm_client_config.current.object_id
+  admin_object_id     = "686aa8b4-4cc7-4c84-9a9d-e9d5ee659af2"
+  user_object_id      = data.azurerm_client_config.current.object_id
 }
 
 module "entra" {
@@ -221,4 +224,7 @@ module "policy" {
   resource_group_id    = azurerm_resource_group.main.id
   allowed_locations    = [var.location]
   enable_defender_free = var.manage_subscription_resources
+  excluded_resource_ids = [
+    "${azurerm_resource_group.main.id}/providers/Microsoft.Communication/emailServices/acse-${local.prefix}-${random_string.suffix.result}/domains/AzureManagedDomain"
+  ]
 }

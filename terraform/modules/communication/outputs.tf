@@ -6,5 +6,5 @@ output "connection_string" {
 
 output "sender_address" {
   description = "From address on the Azure-managed domain."
-  value       = "DoNotReply@${azurerm_email_communication_service_domain.managed.mail_from_sender_domain}"
+  value       = null
 }

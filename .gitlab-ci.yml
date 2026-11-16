@@ -279,7 +279,8 @@ ansible-configure:
     - export PATH="$HOME/bin:$PATH"
     - scripts/ci-install-tools.sh helm
     - scripts/tf-outputs.sh dev > tfo.env && . ./tfo.env
-    - az aks get-credentials -g "$TFO_RESOURCE_GROUP_NAME" -n "$TFO_AKS_NAME" --admin --overwrite-existing
+    - az aks get-credentials -g "$TFO_RESOURCE_GROUP_NAME" -n "$TFO_AKS_NAME" --overwrite-existing
+    - kubelogin convert-kubeconfig -l azurecli
     - pip install --quiet -r ansible/requirements.txt
     - cd ansible && ansible-galaxy collection install -r requirements.yml
     - >
@@ -299,7 +300,8 @@ ansible-configure:
     - scripts/ci-install-tools.sh helm
     - helm lint helm/tickethub --strict -f helm/tickethub/values-$ENV_NAME.yaml
     - scripts/tf-outputs.sh "$ENV_NAME" > tfo.env && . ./tfo.env
-    - az aks get-credentials -g "$TFO_RESOURCE_GROUP_NAME" -n "$TFO_AKS_NAME" --admin --overwrite-existing
+    - az aks get-credentials -g "$TFO_RESOURCE_GROUP_NAME" -n "$TFO_AKS_NAME" --overwrite-existing
+    - kubelogin convert-kubeconfig -l azurecli
     - kubectl -n argocd get deployment argocd-server >/dev/null || { echo "Argo CD is missing - run the ansible-configure job first"; exit 1; }
     - export ENV_NAME IMAGE_TAG="$CI_COMMIT_SHORT_SHA" REPO_URL="$CI_PROJECT_URL.git" REVISION="$CI_COMMIT_SHA"
     - scripts/argocd-app.sh

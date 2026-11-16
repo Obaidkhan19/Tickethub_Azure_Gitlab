@@ -33,8 +33,14 @@ resource "azurerm_kubernetes_cluster" "this" {
   oidc_issuer_enabled       = true
   workload_identity_enabled = true
 
-  # Required by the current CI approach to retrieve admin credentials.
-  local_account_disabled = false
+  # Use Microsoft Entra ID and Azure RBAC instead of local accounts.
+  role_based_access_control_enabled = true
+  local_account_disabled            = true
+
+  azure_active_directory_role_based_access_control {
+    tenant_id          = var.tenant_id
+    azure_rbac_enabled = true
+  }
 
   # Automatically install Kubernetes secrets-store CSI driver
   # and enable secret rotation from Azure Key Vault.
@@ -82,6 +88,15 @@ resource "azurerm_kubernetes_cluster" "this" {
     azurerm_role_assignment.cluster_subnet,
     azurerm_role_assignment.cluster_public_ip,
   ]
+}
+
+# Allow the configured Entra identities to administer the AKS cluster.
+resource "azurerm_role_assignment" "aks_cluster_admin" {
+  for_each = var.admin_object_ids
+
+  scope                = azurerm_kubernetes_cluster.this.id
+  role_definition_name = "Azure Kubernetes Service RBAC Cluster Admin"
+  principal_id         = each.value
 }
 
 # AKS nodes pull images from ACR using their kubelet managed identity.

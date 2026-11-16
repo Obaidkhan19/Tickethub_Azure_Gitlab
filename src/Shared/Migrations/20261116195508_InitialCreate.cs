@@ -1,14 +1,13 @@
-using System;
-using Microsoft.EntityFrameworkCore.Infrastructure;
+﻿using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
+#pragma warning disable CA1814 // Prefer jagged arrays over multidimensional
+
 namespace TicketHub.Shared.Migrations
 {
     /// <inheritdoc />
-    [DbContext(typeof(TicketHubDbContext))]
-    [Migration("20261116000000_InitialCreate")]
     public partial class InitialCreate : Migration
     {
         /// <inheritdoc />
@@ -69,15 +68,25 @@ namespace TicketHub.Shared.Migrations
                     { 4, 120, "Short films from independent European directors.", null, "Indie Film Night", 14.00m, new DateTime(2027, 4, 2, 20, 0, 0, 0, DateTimeKind.Utc), 120, "Cinema Babylon, Berlin" }
                 });
 
-            migrationBuilder.CreateIndex(name: "IX_Bookings_EventId", table: "Bookings", column: "EventId");
-            migrationBuilder.CreateIndex(name: "IX_Bookings_UserId", table: "Bookings", column: "UserId");
+            migrationBuilder.CreateIndex(
+                name: "IX_Bookings_EventId",
+                table: "Bookings",
+                column: "EventId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Bookings_UserId",
+                table: "Bookings",
+                column: "UserId");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropTable(name: "Bookings");
-            migrationBuilder.DropTable(name: "Events");
+            migrationBuilder.DropTable(
+                name: "Bookings");
+
+            migrationBuilder.DropTable(
+                name: "Events");
         }
     }
 }

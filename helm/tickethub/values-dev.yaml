@@ -1,6 +1,27 @@
+image:
+  registry: acrtickethubdevkrjyl.azurecr.io
+  tag: latest
+  pullPolicy: IfNotPresent
+
 api:
   replicas: 1
   hpa:
     enabled: false
+
 frontend:
   replicas: 1
+
+ingress:
+  enabled: true
+  className: nginx
+  host: 20-52-179-159.nip.io
+  tlsSecretName: tickethub-tls
+
+azure:
+  tenantId: "98c88b05-2385-43f6-b815-b1370bf4faab"
+  entraClientId: "40afeac1-842e-483e-84f4-9c5971115f78"
+  workloadIdentityClientId: "f83ca812-c0b5-40ca-ab87-00d617101f3f"
+  keyVaultUri: "https://kv-tickethubdevkrjyl.vault.azure.net/"
+  entraApiScope: "api://40afeac1-842e-483e-84f4-9c5971115f78/access_as_user"
+  serviceBusNamespace: "sb-tickethubdevkrjyl.servicebus.windows.net"
+  blobEndpoint: "https://sttickethubdevkrjyl.blob.core.windows.net/"

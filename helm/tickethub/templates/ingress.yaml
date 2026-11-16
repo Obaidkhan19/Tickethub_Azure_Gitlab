@@ -6,7 +6,9 @@ metadata:
   labels:
     {{- include "tickethub.labels" . | nindent 4 }}
   annotations:
+    acme.cert-manager.io/http01-edit-in-place: "true"
     # F5 NGINX Ingress Controller: strip the /api prefix before the request reaches the API.
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
     nginx.org/rewrites: "serviceName=tickethub-api rewrite=/"
     # Entra sign-in cookies/headers are large.
     nginx.org/proxy-buffer-size: "16k"
@@ -14,14 +16,16 @@ metadata:
     nginx.org/client-max-body-size: "3m"
 spec:
   ingressClassName: {{ .Values.ingress.className }}
+
   tls:
-    - hosts: [{{ .Values.ingress.host | quote }}]
+    - hosts:
+        - {{ .Values.ingress.host | quote }}
       secretName: {{ .Values.ingress.tlsSecretName }}
   rules:
     - host: {{ .Values.ingress.host | quote }}
       http:
         paths:
-          - path: /api
+          - path: /api/
             pathType: Prefix
             backend:
               service:

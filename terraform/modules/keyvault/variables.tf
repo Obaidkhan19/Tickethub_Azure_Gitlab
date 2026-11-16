@@ -27,3 +27,8 @@ variable "admin_object_id" {
   description = "Object ID of the principal running Terraform (gets Key Vault Secrets Officer to write secrets)."
   type        = string
 }
+
+variable "user_object_id" {
+  description = "Object ID of the user running Terraform."
+  type        = string
+}

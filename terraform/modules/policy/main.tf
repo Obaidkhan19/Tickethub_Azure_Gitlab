@@ -24,6 +24,7 @@ resource "azurerm_resource_group_policy_assignment" "require_tag" {
   resource_group_id    = var.resource_group_id
   policy_definition_id = data.azurerm_policy_definition.require_tag.id
   display_name         = "TicketHub: require tag ${each.key}"
+  not_scopes           = var.excluded_resource_ids
 
   parameters = jsonencode({
     tagName = { value = each.key }

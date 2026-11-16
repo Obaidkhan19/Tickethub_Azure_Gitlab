@@ -71,3 +71,13 @@ variable "create_entra_app" {
   type        = bool
   default     = true
 }
+
+
+variable "aks_admin_object_ids" {
+  description = "Microsoft Entra object IDs allowed to administer the AKS cluster."
+  type        = set(string)
+  default = [
+    "2c27bb18-05d3-4581-a143-e822f0faa7ac",
+    "686aa8b4-4cc7-4c84-9a9d-e9d5ee659af2"
+  ]
+}

@@ -17,5 +17,5 @@ output "fqdn" {
 output "connection_string" {
   description = "ADO.NET connection string with SQL authentication."
   sensitive   = true
-  value       = "Server=tcp:${azurerm_mssql_server.this.fully_qualified_domain_name},1433;Initial Catalog=${var.database_name};User ID=${var.admin_login};Password=${var.admin_password};Encrypt=True;TrustServerCertificate=False;ConnectionTimeout=90;"
+  value       = "Server=tcp:${azurerm_mssql_server.this.fully_qualified_domain_name},1433;Initial Catalog=${var.database_name};User ID=${var.admin_login};Password=${var.admin_password};Encrypt=True;TrustServerCertificate=False;Connect Timeout=90;"
 }

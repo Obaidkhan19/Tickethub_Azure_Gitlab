@@ -1,6 +1,6 @@
 environment    = "dev"
 location       = "germanywestcentral"
-aks_vm_size    = "Standard_B2ms" # COST: ~55 EUR/month if left running. Destroy when not demoing.
+aks_vm_size    = "Standard_D2s_v7" # COST: ~55 EUR/month if left running. Destroy when not demoing.
 aks_node_count = 1
 
 budget_amount                 = 20

@@ -56,7 +56,9 @@ resource "azurerm_function_app_flex_consumption" "this" {
   runtime_name           = "dotnet-isolated"
   runtime_version        = "8.0"
   instance_memory_in_mb  = 512 # COST: smallest instance size
-  maximum_instance_count = 40
+  maximum_instance_count = 2
+
+  https_only = true
 
   identity {
     type = "SystemAssigned"
