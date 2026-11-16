@@ -78,6 +78,10 @@ resource "azurerm_kubernetes_cluster" "this" {
     service_cidr        = "172.16.0.0/16"
     dns_service_ip      = "172.16.0.10"
     load_balancer_sku   = "standard"
+
+    load_balancer_profile {
+      outbound_ip_address_ids = [var.ingress_public_ip_id]
+    }
   }
 
   # Monitoring uses Prometheus, Grafana and Loki instead of Container Insights.
