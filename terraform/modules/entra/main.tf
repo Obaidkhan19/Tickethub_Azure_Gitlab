@@ -7,7 +7,7 @@ resource "random_uuid" "scope" {}
 resource "azuread_application" "this" {
   display_name     = var.display_name
   sign_in_audience = "AzureADMyOrg" # only users of your own tenant
-  owners           = [data.azuread_client_config.current.object_id]
+  owners           = [data.azuread_client_config.current.object_id, var.user_object_id]
 
   api {
     requested_access_token_version = 2
@@ -51,7 +51,7 @@ resource "azuread_application_identifier_uri" "this" {
 
 resource "azuread_service_principal" "this" {
   client_id = azuread_application.this.client_id
-  owners    = [data.azuread_client_config.current.object_id]
+  owners    = [data.azuread_client_config.current.object_id, var.user_object_id]
 }
 
 resource "azuread_application_password" "this" {

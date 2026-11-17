@@ -137,15 +137,17 @@ module "keyvault" {
   tags                = local.tags
   tenant_id           = data.azurerm_client_config.current.tenant_id
   admin_object_id     = "686aa8b4-4cc7-4c84-9a9d-e9d5ee659af2"
-  user_object_id      = data.azurerm_client_config.current.object_id
+  user_object_id      = "2c27bb18-05d3-4581-a143-e822f0faa7ac"
+  ci_object_id        = data.azurerm_client_config.current.object_id
 }
 
 module "entra" {
   count  = var.create_entra_app ? 1 : 0
   source = "./modules/entra"
 
-  display_name = "TicketHub ${var.environment}"
-  app_host     = module.network.ingress_fqdn
+  display_name   = "TicketHub ${var.environment}"
+  app_host       = module.network.ingress_fqdn
+  user_object_id = "2c27bb18-05d3-4581-a143-e822f0faa7ac"
 }
 
 # ---- Secrets (the only ones in the project) -------------------------------------------------------------------

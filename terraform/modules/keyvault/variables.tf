@@ -32,3 +32,9 @@ variable "user_object_id" {
   description = "Object ID of the user running Terraform."
   type        = string
 }
+
+
+variable "ci_object_id" {
+  description = "Object ID of the GitLab CI service principal."
+  type        = string
+}
