@@ -283,7 +283,7 @@ ansible-configure:
     - az aks get-credentials -g "$TFO_RESOURCE_GROUP_NAME" -n "$TFO_AKS_NAME" --overwrite-existing
     - kubelogin convert-kubeconfig -l azurecli
     - python3 -m venv "$HOME/ansible-venv"
-    - "$HOME/ansible-venv/bin/python" -m pip install --quiet -r ansible/requirements.txt
+    - $HOME/ansible-venv/bin/python -m pip install --quiet -r ansible/requirements.txt
     - export PATH="$HOME/ansible-venv/bin:$PATH"
     - cd ansible && ansible-galaxy collection install -r requirements.yml
     - >
