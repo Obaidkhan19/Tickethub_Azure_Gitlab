@@ -277,6 +277,7 @@ ansible-configure:
       when: manual
       allow_failure: true
   script:
+    - apt-get update -qq && apt-get install -y -qq tar
     - export PATH="$HOME/bin:$PATH"
     - scripts/ci-install-tools.sh helm
     - scripts/tf-outputs.sh dev > tfo.env && . ./tfo.env
