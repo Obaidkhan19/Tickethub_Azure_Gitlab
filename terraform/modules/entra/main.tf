@@ -56,6 +56,10 @@ resource "azuread_application_identifier_uri" "this" {
 resource "azuread_service_principal" "this" {
   client_id = azuread_application.this.client_id
   owners    = [data.azuread_client_config.current.object_id, var.user_object_id]
+
+  lifecycle {
+    ignore_changes = [owners]
+  }
 }
 
 resource "azuread_application_password" "this" {
