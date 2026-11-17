@@ -5,11 +5,11 @@
     kind: Service
     namespace: ingress-nginx
     name: ingress-nginx-controller
-  register: ingress_service
+  register: ingress_nginx_service
 
 - name: Verify existing Ingress Controller public IP
   ansible.builtin.assert:
     that:
-      - ingress_service.resources | length == 1
-      - ingress_service.resources[0].status.loadBalancer.ingress | length > 0
+      - ingress_nginx_service.resources | length == 1
+      - ingress_nginx_service.resources[0].status.loadBalancer.ingress | length > 0
     fail_msg: "Existing NGINX Ingress Controller or public IP not found."
