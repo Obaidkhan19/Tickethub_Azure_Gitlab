@@ -85,6 +85,7 @@ variables:
       : "${TF_STATE_SA:?Missing TF_STATE_SA}"
 
       export ARM_USE_OIDC=true
+      export ARM_USE_AZUREAD=true
       export ARM_OIDC_TOKEN="$AZURE_OIDC_TOKEN"
       export ARM_CLIENT_ID="$AZURE_CLIENT_ID"
       export ARM_TENANT_ID="$AZURE_TENANT_ID"
