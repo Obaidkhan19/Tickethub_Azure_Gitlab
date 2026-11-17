@@ -9,6 +9,10 @@ resource "azuread_application" "this" {
   sign_in_audience = "AzureADMyOrg" # only users of your own tenant
   owners           = [data.azuread_client_config.current.object_id, var.user_object_id]
 
+  lifecycle {
+    ignore_changes = [identifier_uris]
+  }
+
   api {
     requested_access_token_version = 2
 
