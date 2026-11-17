@@ -1,71 +1,15 @@
 ---
-- name: Check that the Terraform outputs were passed in
+- name: Verify existing NGINX Ingress Controller
+  kubernetes.core.k8s_info:
+    api_version: v1
+    kind: Service
+    namespace: ingress-nginx
+    name: ingress-nginx-controller
+  register: ingress_service
+
+- name: Verify existing Ingress Controller public IP
   ansible.builtin.assert:
     that:
-      - ingress_host | length > 0
-      - ingress_ip | length > 0
-      - ingress_resource_group | length > 0
-    fail_msg: "Pass ingress_host, ingress_ip and ingress_resource_group (Terraform outputs) with -e."
-
-- name: Install the NGINX Ingress Controller
-  kubernetes.core.helm:
-    name: nginx-ingress
-    chart_ref: oci://ghcr.io/nginx/charts/nginx-ingress
-    chart_version: "{{ ingress_chart_version }}"
-    release_namespace: "{{ ingress_nginx_namespace }}"
-    wait: true
-    timeout: 10m
-    values:
-      controller:
-        replicaCount: 1
-        ingressClass:
-          name: nginx
-          create: true
-          setAsDefaultIngress: true
-        resources:
-          requests:
-            cpu: 50m
-            memory: 100Mi
-        service:
-          type: LoadBalancer
-          loadBalancerIP: "{{ ingress_ip }}"
-          externalTrafficPolicy: Cluster
-          annotations:
-
-            service.beta.kubernetes.io/azure-load-balancer-resource-group: "{{ ingress_resource_group }}"
-
-            service.beta.kubernetes.io/port_80_health-probe_protocol: tcp
-            service.beta.kubernetes.io/port_443_health-probe_protocol: tcp
-      prometheus:
-        create: true
-        serviceMonitor:
-          create: true
-
-- name: Create the working directory for the self-signed certificate
-  ansible.builtin.file:
-    path: "{{ ingress_nginx_tls_work_dir }}"
-    state: directory
-    mode: "0700"
-
-- name: Generate a self-signed certificate for the ingress host
-  ansible.builtin.command:
-    cmd: >-
-      openssl req -x509 -nodes -newkey rsa:2048 -days 365
-      -keyout {{ ingress_nginx_tls_work_dir }}/tls.key -out {{ ingress_nginx_tls_work_dir }}/tls.crt
-      -subj "/CN={{ ingress_host }}" -addext "subjectAltName=DNS:{{ ingress_host }}"
-    creates: "{{ ingress_nginx_tls_work_dir }}/tls.crt"
-
-- name: Create the TLS secret in the application namespace
-  kubernetes.core.k8s:
-    state: present
-    definition:
-      apiVersion: v1
-      kind: Secret
-      type: kubernetes.io/tls
-      metadata:
-        name: "{{ ingress_nginx_tls_secret_name }}"
-        namespace: "{{ ingress_nginx_app_namespace }}"
-      data:
-        tls.crt: "{{ lookup('ansible.builtin.file', ingress_nginx_tls_work_dir + '/tls.crt') | b64encode }}"
-        tls.key: "{{ lookup('ansible.builtin.file', ingress_nginx_tls_work_dir + '/tls.key') | b64encode }}"
-  no_log: true
+      - ingress_service.resources | length == 1
+      - ingress_service.resources[0].status.loadBalancer.ingress | length > 0
+    fail_msg: "Existing NGINX Ingress Controller or public IP not found."

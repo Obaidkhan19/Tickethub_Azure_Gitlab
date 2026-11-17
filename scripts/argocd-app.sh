@@ -36,7 +36,7 @@ spec:
           workloadIdentityClientId: ${TFO_WORKLOAD_IDENTITY_CLIENT_ID}
   destination:
     server: https://kubernetes.default.svc
-    namespace: tickethub
+    namespace: default
   syncPolicy:
     automated:
       prune: true

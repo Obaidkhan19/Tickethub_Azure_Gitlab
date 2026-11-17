@@ -21,6 +21,12 @@ loki:
     retention_enabled: true
     delete_request_store: filesystem
 singleBinary:
+  extraVolumes:
+    - name: loki-writable
+      emptyDir: {}
+  extraVolumeMounts:
+    - name: loki-writable
+      mountPath: /var/loki
   replicas: 1
   persistence:
     enabled: false

@@ -27,4 +27,4 @@
         labels:
           grafana_dashboard: "1"
       data:
-        tickethub.json: "{{ lookup('ansible.builtin.file', 'tickethub-dashboard.json') }}"
+        tickethub.json: "{{ lookup('ansible.builtin.file', 'tickethub-dashboard.json') | to_json }}"
