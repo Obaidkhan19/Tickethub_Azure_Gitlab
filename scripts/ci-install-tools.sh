@@ -8,7 +8,7 @@ az aks install-cli --install-location "$HOME/bin/kubectl" --kubelogin-install-lo
 
 if [[ "${1:-}" == "helm" ]]; then
   curl -fsSL "https://get.helm.sh/helm-${HELM_VERSION}-linux-amd64.tar.gz" -o /tmp/helm.tgz
-  tar -xzf /tmp/helm.tgz -C /tmp
+  python3 -c 'import tarfile; tarfile.open("/tmp/helm.tgz", "r:gz").extract("linux-amd64/helm", "/tmp")'
   mv /tmp/linux-amd64/helm "$HOME/bin/helm"
 fi
 kubectl version --client
