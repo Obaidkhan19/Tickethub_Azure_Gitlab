@@ -1,7 +1,7 @@
 environment    = "dev"
 location       = "germanywestcentral"
 aks_vm_size    = "Standard_D2s_v7" # COST: ~55 EUR/month if left running. Destroy when not demoing.
-aks_node_count = 1
+aks_node_count = 2
 
 budget_amount                 = 20
 manage_subscription_resources = true # budget + Defender plan live in dev only
