@@ -78,6 +78,7 @@ variable "aks_admin_object_ids" {
   type        = set(string)
   default = [
     "2c27bb18-05d3-4581-a143-e822f0faa7ac",
-    "686aa8b4-4cc7-4c84-9a9d-e9d5ee659af2"
+    "686aa8b4-4cc7-4c84-9a9d-e9d5ee659af2",
+    "c95c3dc0-54d3-466a-ad3e-b76501aec5c4"
   ]
 }
