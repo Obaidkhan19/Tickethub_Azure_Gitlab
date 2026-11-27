@@ -1,0 +1,24 @@
+[
+  {
+    "name": "BookingConfirmation",
+    "scriptFile": "TicketHub.Worker.dll",
+    "entryPoint": "TicketHub.Worker.Functions.BookingConfirmationFunction.Run",
+    "language": "dotnet-isolated",
+    "properties": {
+      "IsCodeless": false
+    },
+    "bindings": [
+      {
+        "name": "message",
+        "direction": "In",
+        "type": "serviceBusTrigger",
+        "queueName": "bookings",
+        "connection": "ServiceBusConnection",
+        "cardinality": "One",
+        "properties": {
+          "supportsDeferredBinding": "True"
+        }
+      }
+    ]
+  }
+]
